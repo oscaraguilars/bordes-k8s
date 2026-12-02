@@ -105,7 +105,47 @@ docker build -t bordes:1.0 app/
 
 ### 4. Clúster kind y Job indexado
 
-_Pendiente (Parte 2 — Roberto)._
+_#### Requisitos previos (`kind` y `kubectl`)
+
+En Linux (x86_64):
+
+```bash
+# Instalar kind
+curl -Lo ./kind https://kind.sigs.k8s.io/dl/v0.24.0/kind-linux-amd64
+chmod +x ./kind && sudo mv ./kind /usr/local/bin/kind
+
+# Instalar kubectl
+curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
+chmod +x ./kubectl && sudo mv ./kubectl /usr/local/bin/kubectl
+```
+
+#### Creación del clúster y ejecución de pruebas
+
+1. **Levantar el clúster local (`1 control-plane + 3 workers`) y cargar la imagen Docker:**
+   ```bash
+   scripts/crear-cluster.sh
+   ```
+
+2. **Ejecutar una corrida de demostración (8 tareas, 4 pods en paralelo, 400 fotos):**
+   ```bash
+   scripts/correr-job.sh block 4 demo 400 1 8
+   kubectl get pods -o wide
+   python3 app/merge.py datos/salida/demo
+   ```
+
+3. **Ejecutar la prueba de tolerancia a fallos (fallo inyectado en el índice 3):**
+   ```bash
+   scripts/prueba-fallos.sh
+   ```
+
+#### Anatomía del Job indexado (`k8s/job.yaml.tpl`)
+
+- **`completionMode: Indexed`:** Asigna un índice único (`0` a `completions - 1`) a cada pod mediante la variable `JOB_COMPLETION_INDEX`, permitiendo que cada trabajador calcule qué subconjunto de fotos le corresponde sin coordinarse por red.
+- **`completions`:** Número total de tareas independientes en las que se divide el procesamiento completo del dataset (16 en las pruebas de rendimiento).
+- **`parallelism`:** Cantidad máxima de pods ejecutándose al mismo tiempo en el clúster (`1`, `2`, `4` u `8` para medir el speedup).
+- **`backoffLimitPerIndex`:** Número de reintentos permitidos por cada índice de forma aislada (`1`). Si un pod falla, Kubernetes solo relanza ese índice sin reiniciar los demás.
+- **`requests` y `limits`:** Garantizan recursos mínimos de CPU y memoria para que el planificador coloque los pods correctamente y evitan que un pod acapare toda la RAM del nodo al procesar imágenes.
+- **`topologySpreadConstraints`:** Distribuye los pods equitativamente entre los 3 nodos `worker` de `kind` para aprovechar los núcleos físicos disponibles y evitar saturar un solo nodo.._
 
 ### 5. Experimentos y análisis
 
