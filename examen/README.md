@@ -51,7 +51,41 @@ Instala el cliente NFS, prueba montar `/srv/datos` a mano y une el nodo con k3s.
 
 ### 3. Imagen y volumen compartido
 
-_Pendiente (Oscar): imagen en GHCR y PV/PVC NFS._
+#### Imagen en GHCR (multiplataforma)
+
+La imagen se construye y se publica sola con GitHub Actions (`.github/workflows/imagen.yml`).
+Cada push que cambia `app/` (o el workflow) en `main`, `develop` o `feature/examen-imagen`
+corre el workflow en los servidores de GitHub. También se puede lanzar a mano desde la pestaña Actions.
+
+Pasos del workflow:
+1. `actions/checkout`: baja el código del repo.
+2. `docker/setup-qemu-action`: instala QEMU, que emula otros procesadores. Así una máquina amd64 puede construir la versión arm64.
+3. `docker/setup-buildx-action`: activa buildx, que construye varias plataformas en una sola corrida.
+4. `docker/login-action`: entra a `ghcr.io` con el `GITHUB_TOKEN` del propio repo (por eso el permiso `packages: write`).
+5. `docker/build-push-action`: construye `app/` para `linux/amd64,linux/arm64` y sube `ghcr.io/oscaraguilars/bordes:1.0`.
+
+Se publica para las dos arquitecturas porque los nodos del clúster pueden ser laptops x86 (amd64) o equipos ARM (Raspberry Pi, Mac con Apple Silicon).
+GHCR guarda las dos versiones bajo la misma etiqueta y cada nodo descarga la que le corresponde.
+
+**Hacer público el paquete** (si no, los nodos necesitan credenciales para descargarla):
+en GitHub, perfil → *Packages* → `bordes` → *Package settings* → *Change visibility* → *Public*.
+
+#### Volumen compartido por NFS
+
+El líder comparte `/srv/datos` por NFS (`entrada/` con las fotos y `salida/` para los resultados).
+`examen/k8s/pv-pvc.yaml.tpl` crea un PersistentVolume y un PersistentVolumeClaim llamados `bordes-datos`, que apuntan a ese NFS.
+Los pods lo montan en `/data`, sin importar en qué nodo corran.
+
+Se aplica desde el líder, poniendo su IP:
+
+    IP_LIDER=<ip> envsubst < examen/k8s/pv-pvc.yaml.tpl | kubectl apply -f -
+    kubectl get pv,pvc          # los dos deben quedar en STATUS Bound
+
+- **`ReadWriteMany`:** los pods de los 3 nodos leen las fotos y escriben su `part-XXXX` al mismo tiempo. Un disco normal (`ReadWriteOnce`) solo se puede montar en un nodo.
+- **`storageClassName: ""`:** sin clase, k3s no usa su provisionador `local-path`, que crearía una carpeta vacía en un solo nodo. Así el PVC se une al PV de NFS que hicimos (`volumeName: bordes-datos`).
+- **`persistentVolumeReclaimPolicy: Retain`:** si se borra el PVC, las fotos y los resultados no se borran del NFS.
+
+Evidencias (en `examen/evidencias/`): `04-pv-pvc` (PV y PVC en Bound), `05-imagen-ghcr` (paquete público, amd64 y arm64) y `06-actions` (workflow en verde).
 
 ### 4. Job en el clúster
 
