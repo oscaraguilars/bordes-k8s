@@ -55,7 +55,30 @@ _Pendiente (Oscar): imagen en GHCR y PV/PVC NFS._
 
 ### 4. Job en el clúster
 
-_Pendiente (Roberto): Job con la imagen de GHCR, el PVC y repartido entre nodos; demo y prueba de drenar un nodo._
+#### Plantilla del Job (`examen/k8s/job.yaml.tpl`)
+
+Respecto a la plantilla del proyecto en `kind`, se realizaron tres ajustes para el clúster real `k3s`:
+
+- **Imagen remota:** se usa `ghcr.io/oscaraguilars/bordes:1.0` con `imagePullPolicy: IfNotPresent` para que cada nodo descargue la imagen desde GHCR y la reutilice en caché.
+- **Almacenamiento compartido (NFS):** se reemplazó `hostPath` por un `persistentVolumeClaim` apuntando a `bordes-datos` (`ReadWriteMany`), permitiendo que los pods en distintas máquinas lean las mismas fotos y escriban sus resultados en `/srv/datos`.
+- **Tolerancia a desalojos (`podFailurePolicy`):** se agregó una regla con `action: Ignore` para la condición `DisruptionTarget`, evitando que un `kubectl drain` gaste el reintento configurado en `backoffLimitPerIndex: 1`.
+- Se mantienen `completionMode: Indexed`, `requests/limits` (1 CPU, 512Mi–1Gi), `runAsUser: 1000` y `topologySpreadConstraints` para repartir los pods entre todos los nodos.
+
+#### Demo en el clúster (8 tareas, 4 en paralelo, 400 fotos)
+
+```bash
+export KUBECONFIG=~/.kube/k3s.yaml
+PLANTILLA=examen/k8s/job.yaml.tpl DATOS=/srv/datos scripts/correr-job.sh block 4 demo 400 1 8
+kubectl get pods -l job-name=bordes-demo -o wide
+```
+
+#### Prueba de drenar un nodo (`drain`)
+
+```bash
+examen/scripts/prueba-drain.sh bordes-w1
+```
+
+El script lanza el Job completo (16 tareas, 4 en paralelo), espera a que haya pods activos en el nodo indicado, ejecuta `kubectl drain`, verifica que los índices desalojados se recreen en los nodos sanos hasta completar el Job y finalmente rehabilita el nodo con `kubectl uncordon`. La evidencia se guarda en `examen/resultados/prueba-drain.txt`.
 
 ### 5. Experimentos
 
