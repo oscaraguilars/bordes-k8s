@@ -1,0 +1,3 @@
+$ python app/merge.py datos/salida/demo
+{"tareas": 8, "fotos": 400, "errores": 0, "compute_max": 2.443, "compute_promedio": 1.578, "desbalance": 1.548, "pods_por_nodo": {"bordes-worker2": 2, "bordes-worker": 2, "bordes-worker3": 4}}
+Mosaico con 16 imágenes en datos/salida/demo/mosaico.png

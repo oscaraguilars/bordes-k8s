@@ -1,0 +1,3 @@
+$ docker manifest inspect ghcr.io/oscaraguilars/bordes:1.0 | grep architecture
+            "architecture": "amd64",
+            "architecture": "arm64",

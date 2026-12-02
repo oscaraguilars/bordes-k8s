@@ -1,0 +1,2 @@
+$ gh run list -R oscaraguilars/bordes-k8s --workflow imagen.yml
+completed	success	Agrega volumen NFS compartido (PV y PVC)	Publicar imagen	feature/examen-imagen	push	46786802298	1m33s	2026-12-02T01:23:23Z
