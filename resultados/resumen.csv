@@ -1,0 +1,5 @@
+estrategia,parallelism,T_promedio_s,speedup,eficiencia,fraccion_serial,desbalance
+block,1,79.0,1.0,1.0,,1.176
+block,2,37.33,2.116,1.058,-0.055,1.166
+block,4,19.67,4.017,1.004,-0.001,1.15
+block,8,11.0,7.182,0.898,0.016,1.182
