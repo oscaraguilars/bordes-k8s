@@ -13,6 +13,7 @@ PARALELISMOS=${PARALELISMOS:-"1 2 4 8"}
 REPETICIONES=${REPETICIONES:-3}
 MAX_FOTOS=${MAX_FOTOS:-0}
 CSV=${CSV:-resultados/tiempos.csv}
+export DATOS=${DATOS:-datos}   # dónde quedan las salidas de los pods (en el examen: /srv/datos)
 TAREAS=16
 
 # Colores
@@ -37,13 +38,18 @@ dibujar_pods() {  # dibujar_pods <job> <segundos>
   local hechos
   hechos=$(grep -c " Succeeded" <<< "$pods" || true)
   printf '\e[2K  Tareas: %s %2d/%d   %s⏱ %3d s%s\n' "$(barra "$hechos" $TAREAS 16)" "$hechos" $TAREAS "$C" "$2" "$R"
-  for nodo in bordes-worker bordes-worker2 bordes-worker3; do
+  for nodo in $NODOS; do
     local fila
     fila=$(grep "^$nodo " <<< "$pods" | awk -v v="$V" -v a="$A" -v r="$R" \
       '{ if ($2=="Succeeded") printf "%s■%s", v, r; else if ($2=="Running") printf "%s▶%s", a, r; else printf "·" }' || true)
     printf '\e[2K  %-15s %s\n' "$nodo" "$fila"
   done
 }
+
+# Nodos donde pueden correr pods (en kind se omite el control-plane)
+NODOS=$(kubectl get nodes -o name | sed 's|node/||' | grep -v control-plane || true)
+[ -n "$NODOS" ] || NODOS=$(kubectl get nodes -o name | sed 's|node/||')
+LINEAS=$(( $(wc -w <<< "$NODOS") + 1 ))
 
 echo "${N}Barrido: $total corridas (${ESTRATEGIAS// /, } × p = ${PARALELISMOS// /, } × $REPETICIONES repeticiones)${R}"
 echo
@@ -67,13 +73,13 @@ for r in $(seq 1 "$REPETICIONES"); do
       inicio=$SECONDS
       primera=1
       while kill -0 "$pid" 2>/dev/null; do
-        [ $primera -eq 1 ] || printf '\e[4A'
+        [ $primera -eq 1 ] || printf '\e[%dA' $LINEAS
         dibujar_pods "bordes-$corrida" $((SECONDS - inicio))
         primera=0
         sleep 1
       done
       wait "$pid"
-      [ $primera -eq 1 ] || printf '\e[4A'
+      [ $primera -eq 1 ] || printf '\e[%dA' $LINEAS
       dibujar_pods "bordes-$corrida" $((SECONDS - inicio))
       segundos=$(tail -1 "$salida"); rm -f "$salida"
 
@@ -81,7 +87,7 @@ for r in $(seq 1 "$REPETICIONES"); do
       desbalance=$(python3 -c '
 import json, sys, glob
 t = [json.load(open(f))["compute_seconds"] for f in glob.glob(sys.argv[1] + "/part-*.json")]
-print(round(max(t) / (sum(t) / len(t)), 3))' "datos/salida/$corrida")
+print(round(max(t) / (sum(t) / len(t)), 3))' "$DATOS/salida/$corrida")
 
       echo "$e,$p,$r,$segundos,$desbalance" >> "$CSV"
       echo "  ${V}✔ T = $segundos s   desbalance I = $desbalance${R}"
