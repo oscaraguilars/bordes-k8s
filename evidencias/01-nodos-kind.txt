@@ -1,0 +1,6 @@
+$ kubectl get nodes -o custom-columns=NODO:.metadata.name,ESTADO:.status.conditions[-1].type,VERSION:.status.nodeInfo.kubeletVersion,IP:.status.addresses[0].address
+NODO                   ESTADO   VERSION   IP
+bordes-control-plane   Ready    v1.37.0   172.22.0.4
+bordes-worker          Ready    v1.37.0   172.22.0.5
+bordes-worker2         Ready    v1.37.0   172.22.0.2
+bordes-worker3         Ready    v1.37.0   172.22.0.3
