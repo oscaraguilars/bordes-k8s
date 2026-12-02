@@ -1,0 +1,5 @@
+$ sudo mount -t nfs 192.168.122.1:/srv/datos /mnt/prueba-nfs && ls /mnt/prueba-nfs && find /mnt/prueba-nfs/entrada -type f | wc -l
+dataset.env
+entrada
+salida
+3929
