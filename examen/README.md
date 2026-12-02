@@ -85,7 +85,7 @@ Se aplica desde el líder, poniendo su IP:
 - **`storageClassName: ""`:** sin clase, k3s no usa su provisionador `local-path`, que crearía una carpeta vacía en un solo nodo. Así el PVC se une al PV de NFS que hicimos (`volumeName: bordes-datos`).
 - **`persistentVolumeReclaimPolicy: Retain`:** si se borra el PVC, las fotos y los resultados no se borran del NFS.
 
-Evidencias: `evidencias/actions-verde.png`, `evidencias/paquete-publico.png` y `evidencias/pv-pvc-bound.txt`.
+Evidencias (en `examen/evidencias/`): `04-pv-pvc` (PV y PVC en Bound), `05-imagen-ghcr` (paquete público, amd64 y arm64) y `06-actions` (workflow en verde).
 
 ### 4. Job en el clúster
 
