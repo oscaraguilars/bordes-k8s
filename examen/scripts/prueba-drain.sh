@@ -20,9 +20,9 @@ SALIDA="examen/resultados/prueba-drain.txt"
 trap 'kubectl uncordon "${NODO}" >/dev/null 2>&1 || true' EXIT
 
 {
-  echo "=== 1. Lanzando Job completo (16 tareas, 4 en paralelo) en segundo plano ==="
+  echo "=== 1. Lanzando Job con todas las fotos (8 tareas, 4 en paralelo, guardando bordes) en segundo plano ==="
   PLANTILLA=examen/k8s/job.yaml.tpl DATOS=/srv/datos \
-    scripts/correr-job.sh block 4 "${CORRIDA}" 0 0 16 &
+    scripts/correr-job.sh block 4 "${CORRIDA}" 0 1 8 &
   PID_JOB=$!
 
   echo "=== 2. Esperando pods corriendo en ${NODO} ==="
@@ -41,7 +41,7 @@ trap 'kubectl uncordon "${NODO}" >/dev/null 2>&1 || true' EXIT
 
   echo ""
   echo "=== 3. Drenando el nodo ${NODO} ==="
-  kubectl drain "${NODO}" --ignore-daemonsets --delete-emptydir-data
+  kubectl drain "${NODO}" --ignore-daemonsets --delete-emptydir-data --grace-period=1
 
   echo ""
   echo "Pods despues del drain (indices reasignados a otros nodos):"

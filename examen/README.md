@@ -78,7 +78,7 @@ kubectl get pods -l job-name=bordes-demo -o wide
 examen/scripts/prueba-drain.sh bordes-w1
 ```
 
-El script lanza el Job completo (16 tareas, 4 en paralelo), espera a que haya pods activos en el nodo indicado, ejecuta `kubectl drain`, verifica que los índices desalojados se recreen en los nodos sanos hasta completar el Job y finalmente rehabilita el nodo con `kubectl uncordon`. La evidencia se guarda en `examen/resultados/prueba-drain.txt`.
+El script lanza un Job con todas las fotos en 8 tareas, 4 en paralelo y guardando las imágenes de bordes, para que cada tarea dure lo suficiente (con 16 tareas sin guardar, una tarea dura menos de 2 s y termina antes de que llegue el drain). Espera a que haya pods activos en el nodo indicado, ejecuta `kubectl drain` con `--grace-period=1` (con el periodo normal de 30 s los pods alcanzan a terminar en el mismo nodo y no se ve la reasignación), verifica que los índices desalojados se recreen en los nodos sanos hasta completar el Job y finalmente rehabilita el nodo con `kubectl uncordon`. La evidencia se guarda en `examen/resultados/prueba-drain.txt`.
 
 ### 5. Experimentos
 
