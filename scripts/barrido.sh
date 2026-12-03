@@ -37,7 +37,7 @@ dibujar_pods() {  # dibujar_pods <job> <segundos>
   pods=$(kubectl get pods -l "job-name=$1" -o jsonpath='{range .items[*]}{.spec.nodeName}{" "}{.status.phase}{"\n"}{end}' 2>/dev/null || true)
   local hechos
   hechos=$(grep -c " Succeeded" <<< "$pods" || true)
-  printf '\e[2K  Tareas: %s %2d/%d   %s⏱ %3d s%s\n' "$(barra "$hechos" $TAREAS 16)" "$hechos" $TAREAS "$C" "$2" "$R"
+  printf '\e[2K  Tareas: %s %2d/%d   %stiempo: %3d s%s\n' "$(barra "$hechos" $TAREAS 16)" "$hechos" $TAREAS "$C" "$2" "$R"
   for nodo in $NODOS; do
     local fila
     fila=$(grep "^$nodo " <<< "$pods" | awk -v v="$V" -v a="$A" -v r="$R" \
@@ -90,7 +90,7 @@ t = [json.load(open(f))["compute_seconds"] for f in glob.glob(sys.argv[1] + "/pa
 print(round(max(t) / (sum(t) / len(t)), 3))' "$DATOS/salida/$corrida")
 
       echo "$e,$p,$r,$segundos,$desbalance" >> "$CSV"
-      echo "  ${V}✔ T = $segundos s   desbalance I = $desbalance${R}"
+      echo "  ${V}listo: T = $segundos s   desbalance I = $desbalance${R}"
       echo
       kubectl delete job "bordes-$corrida" --wait=false >/dev/null
     done
