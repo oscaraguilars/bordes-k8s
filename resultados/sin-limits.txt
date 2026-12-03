@@ -1,0 +1,10 @@
+Experimento de la pregunta 3: block con 8 pods, 16 tareas, sin limits de CPU (requests de 1 CPU se quedan).
+Se usó una copia de k8s/job.yaml.tpl sin la línea "cpu" en limits.
+
+sinlim-r1: 14 s
+sinlim-r2: 14 s
+sinlim-r3: 13 s
+promedio:  13.67 s
+
+Con limits (barrido, block p=8): 13.33 s promedio.
+Laptop: AMD Ryzen 7 5800H, 8 núcleos / 16 hilos, con cargador.
