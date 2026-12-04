@@ -1,53 +1,53 @@
 === 1. Lanzando Job con todas las fotos (8 tareas, 4 en paralelo, guardando bordes) en segundo plano ===
-=== 2. Esperando pods corriendo en bordes-w2 ===
+=== 2. Esperando pods corriendo en bordes-w1 ===
 Pods antes del drain:
-NAME                   READY   STATUS    RESTARTS   AGE   IP           NODE           NOMINATED NODE   READINESS GATES
-bordes-drain-0-fxw5f   1/1     Running   0          2s    10.42.0.73   bordes-lider   <none>           <none>
-bordes-drain-1-6k29w   1/1     Running   0          2s    10.42.0.72   bordes-lider   <none>           <none>
-bordes-drain-2-lk5bx   1/1     Running   0          2s    10.42.1.41   bordes-w2      <none>           <none>
-bordes-drain-3-mbfjb   1/1     Running   0          2s    10.42.1.42   bordes-w2      <none>           <none>
+NAME                   READY   STATUS    RESTARTS   AGE   IP            NODE           NOMINATED NODE   READINESS GATES
+bordes-drain-0-9vrbk   1/1     Running   0          2s    10.42.0.120   bordes-lider   <none>           <none>
+bordes-drain-1-ptb9h   1/1     Running   0          2s    10.42.2.90    bordes-w1      <none>           <none>
+bordes-drain-2-tkxxv   1/1     Running   0          2s    10.42.1.170   bordes-w2      <none>           <none>
+bordes-drain-3-jstdh   1/1     Running   0          2s    10.42.0.121   bordes-lider   <none>           <none>
 
-=== 3. Drenando el nodo bordes-w2 ===
-node/bordes-w2 cordoned
-Warning: ignoring DaemonSet-managed Pods: kube-system/svclb-traefik-df825ba8-skr4z
-evicting pod default/bordes-drain-3-mbfjb
-evicting pod default/bordes-drain-2-lk5bx
-pod/bordes-drain-3-mbfjb evicted
-pod/bordes-drain-2-lk5bx evicted
-node/bordes-w2 drained
+=== 3. Drenando el nodo bordes-w1 ===
+node/bordes-w1 cordoned
+Warning: ignoring DaemonSet-managed Pods: kube-system/svclb-traefik-df825ba8-s5nr9
+evicting pod default/bordes-drain-1-ptb9h
+pod/bordes-drain-1-ptb9h evicted
+node/bordes-w1 drained
 
 Pods despues del drain (indices reasignados a otros nodos):
-NAME                   READY   STATUS      RESTARTS   AGE   IP           NODE           NOMINATED NODE   READINESS GATES
-bordes-drain-0-fxw5f   0/1     Completed   0          17s   10.42.0.73   bordes-lider   <none>           <none>
-bordes-drain-1-6k29w   0/1     Completed   0          17s   10.42.0.72   bordes-lider   <none>           <none>
-bordes-drain-2-pqks2   1/1     Running     0          2s    10.42.0.74   bordes-lider   <none>           <none>
-bordes-drain-3-xrk85   1/1     Running     0          2s    10.42.0.75   bordes-lider   <none>           <none>
-bordes-drain-4-rwmdc   1/1     Running     0          4s    10.42.0.76   bordes-lider   <none>           <none>
-bordes-drain-5-cxpkl   1/1     Running     0          4s    10.42.0.77   bordes-lider   <none>           <none>
+NAME                   READY   STATUS              RESTARTS   AGE   IP            NODE           NOMINATED NODE   READINESS GATES
+bordes-drain-0-9vrbk   0/1     Completed           0          15s   10.42.0.120   bordes-lider   <none>           <none>
+bordes-drain-1-jbkpd   0/1     ContainerCreating   0          1s    <none>        bordes-lider   <none>           <none>
+bordes-drain-2-tkxxv   0/1     Completed           0          15s   10.42.1.170   bordes-w2      <none>           <none>
+bordes-drain-3-jstdh   0/1     Completed           0          15s   10.42.0.121   bordes-lider   <none>           <none>
+bordes-drain-4-6bwz4   1/1     Running             0          1s    10.42.1.171   bordes-w2      <none>           <none>
+bordes-drain-5-cgs2r   0/1     ContainerCreating   0          1s    <none>        bordes-lider   <none>           <none>
+bordes-drain-6-28vt2   1/1     Running             0          1s    10.42.1.172   bordes-w2      <none>           <none>
 
 === 4. Esperando a que el Job termine ===
-47
+41
 
 Estado final de los pods:
-NAME                   READY   STATUS      RESTARTS   AGE   IP           NODE           NOMINATED NODE   READINESS GATES
-bordes-drain-0-fxw5f   0/1     Completed   0          48s   10.42.0.73   bordes-lider   <none>           <none>
-bordes-drain-1-6k29w   0/1     Completed   0          48s   10.42.0.72   bordes-lider   <none>           <none>
-bordes-drain-2-pqks2   0/1     Completed   0          33s   10.42.0.74   bordes-lider   <none>           <none>
-bordes-drain-3-xrk85   0/1     Completed   0          33s   10.42.0.75   bordes-lider   <none>           <none>
-bordes-drain-4-rwmdc   0/1     Completed   0          35s   10.42.0.76   bordes-lider   <none>           <none>
-bordes-drain-5-cxpkl   0/1     Completed   0          35s   10.42.0.77   bordes-lider   <none>           <none>
-bordes-drain-6-fwl6v   0/1     Completed   0          19s   10.42.0.78   bordes-lider   <none>           <none>
-bordes-drain-7-l56q5   0/1     Completed   0          19s   10.42.0.79   bordes-lider   <none>           <none>
+NAME                   READY   STATUS      RESTARTS   AGE   IP            NODE           NOMINATED NODE   READINESS GATES
+bordes-drain-0-9vrbk   0/1     Completed   0          41s   10.42.0.120   bordes-lider   <none>           <none>
+bordes-drain-1-jbkpd   0/1     Completed   0          27s   10.42.0.122   bordes-lider   <none>           <none>
+bordes-drain-2-tkxxv   0/1     Completed   0          41s   10.42.1.170   bordes-w2      <none>           <none>
+bordes-drain-3-jstdh   0/1     Completed   0          41s   10.42.0.121   bordes-lider   <none>           <none>
+bordes-drain-4-6bwz4   0/1     Completed   0          27s   10.42.1.171   bordes-w2      <none>           <none>
+bordes-drain-5-cgs2r   0/1     Completed   0          27s   10.42.0.123   bordes-lider   <none>           <none>
+bordes-drain-6-28vt2   0/1     Completed   0          27s   10.42.1.172   bordes-w2      <none>           <none>
+bordes-drain-7-khz4h   0/1     Completed   0          13s   10.42.1.173   bordes-w2      <none>           <none>
 
 Resumen del Job:
 Name:               bordes-drain
-Duration:           47s
+Duration:           41s
 Pods Statuses:      0 Active (0 Ready) / 8 Succeeded / 0 Failed
 Completed Indexes:  0-7
     ClaimName:                  bordes-datos
 
-=== 5. Rehabilitando el nodo bordes-w2 ===
-node/bordes-w2 uncordoned
+=== 5. Rehabilitando el nodo bordes-w1 ===
+node/bordes-w1 uncordoned
 NAME           STATUS   ROLES           AGE   VERSION
-bordes-lider   Ready    control-plane   46h   v1.37.2+k3s1
+bordes-lider   Ready    control-plane   47h   v1.37.2+k3s1
+bordes-w1      Ready    <none>          20m   v1.37.2+k3s1
 bordes-w2      Ready    <none>          46h   v1.37.2+k3s1
