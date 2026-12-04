@@ -128,12 +128,20 @@ El script lanza un Job con todas las fotos en 8 tareas, 4 en paralelo y guardand
 PARALELISMOS="1 2 4 8 16" examen/scripts/barrido-cluster.sh   # block y lpt, 3 repeticiones
 examen/scripts/medir-arranque.sh bordes-w2 sin-imagen   # después de borrar la imagen en ese nodo
 examen/scripts/medir-arranque.sh bordes-w2 con-imagen
-python examen/analisis/comparar.py                      # gráfica kind vs. clúster
+python examen/analisis/comparar.py                      # kind-vs-cluster.png y fotos-por-segundo.png
+python examen/analisis/arranque.py                      # arranque.png
 ```
 
 Resultados en `examen/resultados/`: `tiempos-cluster.csv`, `arranque.csv` y `kind-vs-cluster.png`.
 
-Para el cuello de botella: `python examen/analisis/por_pod.py` lee los `part-XXXX.json` del NFS y guarda `examen/resultados/por-pod.csv` (cómputo y listado por tarea en cada parallelism).
+Para el cuello de botella: `python examen/analisis/por_pod.py` lee los `part-XXXX.json` del NFS y guarda `examen/resultados/por-pod.csv` y `por-pod.png` (cómputo y listado por tarea en cada parallelism, y por nodo).
+
+Línea de tiempo de un Job en el clúster:
+
+```bash
+PLANTILLA=examen/k8s/job.yaml.tpl DATOS=/srv/datos scripts/correr-job.sh lpt 8 gantt-p8 0 0 16
+python scripts/gantt.py bordes-gantt-p8 examen/resultados/gantt-cluster-p8.png
+```
 
 ## Resultados y análisis
 
@@ -151,6 +159,19 @@ El reporte completo está en `examen/reporte/reporte-examen.docx` (fuente: `repo
 
 - **Escala prácticamente igual que kind**, porque los 3 nodos usan el mismo procesador (8 núcleos, 16 hilos).
 - **Máximo:** unas 421 fotos/s con 16 pods (lpt, 9.3 s).
+
+![Fotos por segundo](resultados/fotos-por-segundo.png)
+
 - **Cuello de botella: la CPU.** El cómputo de una tarea pasa de 1.51 s con 1 pod a 3.53 s con 16 pods. Después, el arranque de cada pod (unos 3.4 s). El listado por NFS crece de 0.20 a 0.75 s por tarea con 16 pods.
+
+![Cómputo por tarea](resultados/por-pod.png)
+
+- **Línea de tiempo con 8 pods en los 3 nodos.** En las VMs un pod arranca en menos de 1 s; en el líder tarda más porque ahí también corren el control-plane de k3s y el servidor NFS.
+
+![Gantt del clúster](resultados/gantt-cluster-p8.png)
+
 - **Imagen:** un pod tarda de 8 a 12 s en arrancar en un nodo sin la imagen y 1 s con ella (`resultados/arranque.csv`).
+
+![Arranque](resultados/arranque.png)
+
 - **Drain:** al drenar `bordes-w1` a mitad del Job, su índice se recreó en `bordes-lider` y el Job terminó 8/8 sin fallos (`resultados/prueba-drain.txt`, evidencia 11).

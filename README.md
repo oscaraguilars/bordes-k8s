@@ -31,9 +31,20 @@ app/
   reparto.py     elige qué fotos le tocan a cada índice (block, cyclic, lpt)
   worker.py      procesa las fotos de un índice y escribe part-XXXX.csv/json
   merge.py       une las partes en resultados.csv y summary.json y arma el mosaico
+  analyze.py     speedup, eficiencia, fracción serial, desbalance y sus gráficas
+  desglose.py    de dónde sale el tiempo del Job y cuánto tardó cada tarea
+  pregunta2.py   bytes vs. megapíxeles como estimador del costo de una foto
   Dockerfile     imagen bordes:1.0
 scripts/
   descargar-datos.sh   baja el dataset a datos/entrada/
+  crear-cluster.sh     clúster kind con 3 workers
+  correr-job.sh        lanza un Job indexado y mide cuánto tarda
+  barrido.sh           las 36 corridas del experimento
+  prueba-fallos.sh     hace fallar un índice para ver el reintento
+  gantt.py             línea de tiempo de un Job (qué pod corrió dónde y cuándo)
+k8s/             plantillas del clúster kind y del Job
+resultados/      tiempos, resumen y gráficas
+examen/          el mismo proyecto en un clúster k3s de 3 nodos
 datos/           (no se sube) fotos de entrada y resultados
 ```
 
@@ -149,11 +160,59 @@ chmod +x ./kubectl && sudo mv ./kubectl /usr/local/bin/kubectl
 
 ### 5. Experimentos y análisis
 
-_Pendiente (Parte 3 — Adrian)._
+```bash
+scripts/barrido.sh                           # 3 estrategias x p = 1, 2, 4, 8 x 3 repeticiones -> resultados/tiempos.csv
+python app/analyze.py                        # resumen.csv + speedup, eficiencia, tiempos y desbalance
+python app/desglose.py                       # desglose-t1.png y tareas-p8.png (usa datos/salida/)
+python app/pregunta2.py datos/salida/completo/resultados.csv   # ms_vs_bytes.png y ms_vs_megapixeles.png
+scripts/correr-job.sh block 4 gantt-p4 0 0 16 && python scripts/gantt.py bordes-gantt-p4 resultados/gantt-p4.png
+scripts/prueba-fallos.sh && python scripts/gantt.py bordes-fallos resultados/gantt-fallos.png
+```
+
+Las gráficas necesitan `matplotlib` y `pillow` (`pip install matplotlib pillow`). El barrido se corrió con el cargador conectado: en batería la CPU baja de frecuencia y los tiempos no son comparables.
 
 ## Resultados
 
-_Pendiente: tabla de T(p), S(p), E(p) y f por estrategia, gráficas y mosaico._
+Promedio de 3 repeticiones, 3,929 fotos, 16 tareas (`resultados/resumen.csv`). El análisis completo está en `reporte/reporte.docx`.
+
+| p | block T / E | cyclic T / E | lpt T / E |
+|---|---|---|---|
+| 1 | 79.3 s / 1.00 | 80.3 s / 1.00 | 79.7 s / 1.00 |
+| 2 | 39.0 s / 1.02 | 40.3 s / 1.00 | 39.7 s / 1.00 |
+| 4 | 22.0 s / 0.90 | 21.7 s / 0.93 | 20.3 s / 0.98 |
+| 8 | 13.3 s / 0.74 | 12.7 s / 0.79 | 11.7 s / 0.85 |
+
+**Speedup y eficiencia.** Con 8 pods, lpt es la más rápida (speedup 6.8) y block la más lenta (6.0). Ninguna llega a la línea ideal.
+
+![Speedup](resultados/speedup.png)
+![Eficiencia](resultados/eficiencia.png)
+
+**Tiempo y desbalance por estrategia.** El desbalance es cuánto tarda la tarea más lenta contra el promedio (1.0 = todas iguales).
+
+![Tiempos](resultados/tiempos.png)
+![Desbalance](resultados/desbalance.png)
+
+**¿A dónde se va el tiempo?** Con 1 pod, solo el 30 % de T(1) es procesar fotos; casi el 70 % es arrancar los 16 pods uno tras otro (unos 3.4 s cada uno). Por eso la eficiencia baja al subir p: ese costo no se reparte igual que el trabajo.
+
+![Desglose de T(1)](resultados/desglose-t1.png)
+
+**Cada tarea con 8 pods.** El Job termina cuando acaba la tarea más lenta (en rojo).
+
+![Tareas con 8 pods](resultados/tareas-p8.png)
+
+**Línea de tiempo de un Job.** Con 4 pods a la vez, las 16 tareas van en 4 tandas; entre tanda y tanda hay unos 2 s en que Kubernetes detecta que un pod terminó y crea el siguiente.
+
+![Gantt con 4 pods](resultados/gantt-p4.png)
+
+**Prueba de fallos.** El índice 3 falla a propósito; `backoffLimitPerIndex` lo reintenta solo a él y el Job termina con los 16 índices (`resultados/prueba-fallos.txt`).
+
+![Gantt de la prueba de fallos](resultados/gantt-fallos.png)
+
+**Pregunta 2.** Los megapíxeles predicen el tiempo de una foto mucho mejor (r = 0.975) que el tamaño del archivo (r = 0.632).
+
+![ms vs megapíxeles](resultados/ms_vs_megapixeles.png)
+
+**Mosaico de la demo** (8 tareas, 4 en paralelo, 400 fotos): `evidencias/05-mosaico-demo.png`.
 
 ## División del trabajo
 
