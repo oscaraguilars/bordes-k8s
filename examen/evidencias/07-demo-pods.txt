@@ -1,0 +1,14 @@
+$ kubectl get pods -l job-name=bordes-demo -o wide
+NAME                  READY   STATUS      RESTARTS   AGE   IP           NODE           NOMINATED NODE   READINESS GATES
+bordes-demo-0-92rjm   0/1     Completed   0          34s   10.42.0.88   bordes-lider   <none>           <none>
+bordes-demo-1-q57hm   0/1     Completed   0          34s   10.42.1.47   bordes-w2      <none>           <none>
+bordes-demo-2-n9rmf   0/1     Completed   0          34s   10.42.2.5    bordes-w1      <none>           <none>
+bordes-demo-3-7bcwf   0/1     Completed   0          34s   10.42.0.89   bordes-lider   <none>           <none>
+bordes-demo-4-4bf7z   0/1     Completed   0          30s   10.42.0.90   bordes-lider   <none>           <none>
+bordes-demo-5-j8s2m   0/1     Completed   0          29s   10.42.2.6    bordes-w1      <none>           <none>
+bordes-demo-6-wgxl2   0/1     Completed   0          29s   10.42.1.48   bordes-w2      <none>           <none>
+bordes-demo-7-vf4tl   0/1     Completed   0          29s   10.42.0.91   bordes-lider   <none>           <none>
+
+$ kubectl get job bordes-demo
+NAME          STATUS     COMPLETIONS   DURATION   AGE
+bordes-demo   Complete   8/8           10s        34s

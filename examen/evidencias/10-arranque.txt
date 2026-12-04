@@ -1,0 +1,6 @@
+$ cat examen/resultados/arranque.csv
+nodo       caso        segundos_hasta_arrancar  evento_pulled
+bordes-w1  sin-imagen  12                       Successfully pulled image "ghcr.io/oscaraguilars/bordes:1.0" in 9.116s (9.116s including waiting). Ima
+bordes-w1  con-imagen  1                        Container image "ghcr.io/oscaraguilars/bordes:1.0" already present on machine and can be accessed by t
+bordes-w2  sin-imagen  8                        Successfully pulled image "ghcr.io/oscaraguilars/bordes:1.0" in 7.559s (7.559s including waiting). Ima
+bordes-w2  con-imagen  1                        Container image "ghcr.io/oscaraguilars/bordes:1.0" already present on machine and can be accessed by t

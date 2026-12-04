@@ -1,0 +1,14 @@
+$ python app/merge.py /srv/datos/salida/demo
+{
+  "tareas": 8,
+  "fotos": 400,
+  "errores": 0,
+  "compute_max": 1.422,
+  "compute_promedio": 1.094,
+  "desbalance": 1.3,
+  "pods_por_nodo": {
+    "bordes-lider": 4,
+    "bordes-w2": 2,
+    "bordes-w1": 2
+  }
+}
