@@ -1,5 +1,5 @@
 """Calcula speedup, eficiencia, fracción serial (Amdahl) y desbalance a partir de resultados/tiempos.csv
-y genera las gráficas. Uso: python app/analyze.py [tiempos.csv]"""
+y genera las gráficas (speedup, eficiencia, tiempos y desbalance). Uso: python app/analyze.py [tiempos.csv]"""
 import csv
 import sys
 from collections import defaultdict
@@ -63,4 +63,30 @@ for columna, nombre, etiqueta in [(3, "speedup", "Speedup S(p)"), (4, "eficienci
     plt.savefig(carpeta / f"{nombre}.png", dpi=150)
     plt.close()
 
-print(f"Guardado: {carpeta / 'resumen.csv'}, {carpeta / 'speedup.png'}, {carpeta / 'eficiencia.png'}")
+# 4. Barras agrupadas: tiempo T(p) y desbalance I por estrategia
+ps = sorted({fila[1] for fila in filas})
+ancho = 0.8 / len(estrategias)
+for columna, nombre, etiqueta, titulo in [
+    (2, "tiempos", "Tiempo del Job T(p) [s]", "Tiempo por estrategia (promedio de 3 repeticiones)"),
+    (6, "desbalance", "Desbalance I = tarea más lenta / promedio", "Desbalance por estrategia (1.0 = todas tardan igual)"),
+]:
+    plt.figure(figsize=(7, 4.2))
+    for k, e in enumerate(estrategias):
+        valores = [next(f[columna] for f in filas if f[0] == e and f[1] == p) for p in ps]
+        xs = [i + (k - (len(estrategias) - 1) / 2) * ancho for i in range(len(ps))]
+        barras = plt.bar(xs, valores, ancho, label=e)
+        plt.bar_label(barras, fmt="%.1f" if nombre == "tiempos" else "%.2f", fontsize=7)
+    if nombre == "desbalance":
+        plt.axhline(1, linestyle="--", color="gray", label="perfecto")
+        plt.ylim(0.9, max(f[6] for f in filas) + 0.12)
+    plt.xticks(range(len(ps)), ps)
+    plt.xlabel("Pods en paralelo (parallelism)")
+    plt.ylabel(etiqueta)
+    plt.title(titulo)
+    plt.grid(axis="y", alpha=0.3)
+    plt.legend(loc="upper center", ncol=4, fontsize=8)
+    plt.tight_layout()
+    plt.savefig(carpeta / f"{nombre}.png", dpi=150)
+    plt.close()
+
+print(f"Guardado: {carpeta / 'resumen.csv'} y las gráficas speedup, eficiencia, tiempos y desbalance en {carpeta}")
