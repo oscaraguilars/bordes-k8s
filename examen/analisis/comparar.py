@@ -1,6 +1,7 @@
 """Compara el proyecto en kind contra el clúster real del examen, con el mismo dataset.
 Lee resultados/tiempos.csv (kind) y examen/resultados/tiempos-cluster.csv (clúster real),
-imprime la tabla y guarda examen/resultados/kind-vs-cluster.png con T(p), S(p) y E(p).
+imprime la tabla y guarda examen/resultados/kind-vs-cluster.png con T(p), S(p) y E(p)
+y examen/resultados/fotos-por-segundo.png (fotos procesadas por segundo en cada p).
 Uso: python examen/analisis/comparar.py"""
 import csv
 from collections import defaultdict
@@ -62,3 +63,24 @@ salida = Path("examen/resultados/kind-vs-cluster.png")
 salida.parent.mkdir(parents=True, exist_ok=True)
 fig.savefig(salida, dpi=150)
 print(f"Guardado: {salida}")
+
+# Fotos por segundo: 3,929 fotos entre el tiempo del Job
+FOTOS = 3929
+plt.figure(figsize=(9, 4.5))
+nombres = [(n, e) for n in datos for e in estrategias]
+ancho = 0.8 / len(nombres)
+for k, (n, e) in enumerate(nombres):
+    puntos = {f[2]: FOTOS / f[3] for f in filas if f[0] == n and f[1] == e}
+    xs = [i + (k - (len(nombres) - 1) / 2) * ancho for i, p in enumerate(ps) if p in puntos]
+    barras = plt.bar(xs, [puntos[p] for p in ps if p in puntos], ancho, label=f"{n} - {e}",
+                     hatch="//" if n == "clúster" else None, edgecolor="white")
+    plt.bar_label(barras, fmt="%.0f", fontsize=7)
+plt.xticks(range(len(ps)), ps)
+plt.xlabel("Pods en paralelo (parallelism)")
+plt.ylabel("Fotos por segundo")
+plt.title(f"Rendimiento: {FOTOS:,} fotos / T(p)")
+plt.grid(axis="y", alpha=0.3)
+plt.legend(fontsize=8)
+plt.tight_layout()
+plt.savefig(salida.with_name("fotos-por-segundo.png"), dpi=150)
+print(f"Guardado: {salida.with_name('fotos-por-segundo.png')}")
